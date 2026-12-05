@@ -12,6 +12,7 @@ import {
 } from "@tabler/icons-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { CampPricing } from "./components/camp-pricing";
+import { ReviewCard } from "./components/review-card";
 import { AppButton } from "./components/ui/app-button";
 import { AppHeading, AppText } from "./components/ui/typography";
 import {
@@ -531,17 +532,7 @@ export function App() {
 					</AppHeading>
 					<div className="reviews-grid">
 						{participantReviews.map((review) => (
-							<figure className="review-card" key={review.subject}>
-								<AppText kind="label" tone="accent">
-									{review.subject}
-								</AppText>
-								<blockquote>
-									<AppText>«{review.text}»</AppText>
-								</blockquote>
-								<figcaption>
-									<AppText kind="label">{review.author}</AppText>
-								</figcaption>
-							</figure>
+							<ReviewCard key={review.author} review={review} />
 						))}
 					</div>
 				</section>
@@ -562,9 +553,6 @@ export function App() {
 									<AppHeading level={3} kind="card">
 										{product.name}
 									</AppHeading>
-									<AppText kind="lead" tone="accent">
-										{rubles(product.price)}
-									</AppText>
 									<AppButton
 										component="a"
 										href={campContacts.organizer.href}

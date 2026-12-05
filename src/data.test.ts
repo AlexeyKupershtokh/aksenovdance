@@ -64,9 +64,10 @@ describe("данные лендинга", () => {
 			"Юлия",
 			"Александр",
 			"Лора",
-			"Лора",
-			"Лора",
 		]);
+		expect(
+			participantReviews.find(({ author }) => author === "Лора")?.paragraphs,
+		).toHaveLength(3);
 	});
 	test("риск неполных карточек сервисов и мерча", () => {
 		expect(new Set(services.map((service) => service.slug)).size).toBe(5);
@@ -76,7 +77,11 @@ describe("данные лендинга", () => {
 					new URL(`../public/images/${service.avatar}`, import.meta.url),
 				),
 			).toBe(true);
-		expect(merch.map((product) => product.price)).toEqual([3000, 6000, 8000]);
+		expect(merch.map((product) => product.name)).toEqual([
+			"Шопер",
+			"Спортивная сумка",
+			"Рюкзак",
+		]);
 		for (const product of merch)
 			expect(
 				existsSync(

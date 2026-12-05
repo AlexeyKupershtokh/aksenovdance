@@ -821,6 +821,20 @@ svg.trainer-avatar {
 	margin: 0;
 	flex: 1;
 }
+.review-card blockquote > p + p {
+	margin-top: 12px;
+}
+.review-card .review-excerpt {
+	max-block-size: calc(4em * var(--gd-type-text-body-line-height));
+	overflow: hidden;
+	mask-image: linear-gradient(to bottom, #000 65%, transparent);
+}
+.review-card figcaption {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
 .merch-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -841,10 +855,9 @@ svg.trainer-avatar {
 	background: #f0f0f0;
 }
 .merch-info {
+	display: grid;
+	gap: 16px;
 	padding: 22px;
-}
-.merch-info p {
-	margin-block: 10px 20px;
 }
 @media (max-width: 1100px) {
 	.about-layout {
@@ -904,17 +917,7 @@ svg.trainer-avatar {
 		padding: 22px;
 	}
 	.merch-info {
-		display: grid;
-		grid-template-columns: 1fr auto;
-		gap: 16px;
 		padding: 20px;
-		align-items: center;
-	}
-	.merch-info p {
-		margin: 0;
-	}
-	.merch-info .mantine-Button-root {
-		grid-column: 1 / -1;
 	}
 	.site-footer .back-top {
 		grid-row: 1 / 3;

@@ -110,13 +110,15 @@ test("публичный лендинг: навигация, афиши, ава�
 			"src",
 			/\/aksenovdance\/images\/service-/,
 		);
-	await expect(page.locator(".merch-card")).toHaveCount(3);
+	const merchCards = page.locator(".merch-card");
+	await expect(merchCards).toHaveCount(3);
+	await expect(page.locator("#merch")).not.toContainText(/₽|\d\s*руб/u);
 	// Риск браузерной вёрстки: блок уходит под мерч или обрезает длинные цитаты на телефоне.
 	const reviews = page.locator("#reviews");
 	await expect(
 		reviews.getByRole("heading", { name: "Отзывы участников" }),
 	).toBeVisible();
-	await expect(reviews.locator(".review-card")).toHaveCount(8);
+	await expect(reviews.locator(".review-card")).toHaveCount(6);
 	const reviewLayout = await reviews.evaluate((section) => {
 		const cards = Array.from(section.querySelectorAll(".review-card"));
 		return {
@@ -136,6 +138,45 @@ test("публичный лендинг: навигация, афиши, ава�
 		beforeMerch: true,
 		unclipped: true,
 	});
+	// Высоту и видимость затухания проверяем в Chromium, раскрытие также должно работать с клавиатуры.
+	const lora = reviews.locator(".review-card").filter({
+		has: page.getByText("Лора", { exact: true }),
+	});
+	await expect(lora).toHaveCount(1);
+	const quote = lora.locator("blockquote");
+	const paragraphs = quote.locator("p");
+	const toggle = lora.getByRole("button", { name: "Читать полностью" });
+	await expect(toggle).toHaveAttribute("aria-expanded", "false");
+	await expect(paragraphs).toHaveCount(1);
+	const excerpt = await paragraphs.first().evaluate((element) => ({
+		fades: getComputedStyle(element).maskImage.includes("linear-gradient"),
+		clips: element.scrollHeight > element.clientHeight,
+	}));
+	expect(excerpt).toEqual({ fades: true, clips: true });
+	const collapsedHeight = await lora.evaluate(
+		(element) => element.getBoundingClientRect().height,
+	);
+	const otherHeights = await reviews
+		.locator(".review-card")
+		.filter({
+			hasNot: page.getByText("Лора", { exact: true }),
+		})
+		.evaluateAll((cards) =>
+			cards.map((card) => card.getBoundingClientRect().height),
+		);
+	expect(collapsedHeight).toBeLessThanOrEqual(Math.max(...otherHeights) + 32);
+	await toggle.press("Enter");
+	const collapse = lora.getByRole("button", { name: "Свернуть" });
+	await expect(collapse).toBeFocused();
+	await expect(collapse).toHaveAttribute("aria-expanded", "true");
+	await expect(paragraphs).toHaveCount(3);
+	await expect(paragraphs.first()).not.toHaveClass(/review-excerpt/);
+	expect(
+		await lora.evaluate((element) => element.getBoundingClientRect().height),
+	).toBeGreaterThan(collapsedHeight);
+	await collapse.click();
+	await expect(toggle).toHaveAttribute("aria-expanded", "false");
+	await expect(paragraphs).toHaveCount(1);
 	await reviews.screenshot({
 		path: `/tmp/aksenovdance-${testInfo.project.name}-reviews.png`,
 	});
