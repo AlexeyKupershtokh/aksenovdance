@@ -116,7 +116,7 @@ test("публичный лендинг: навигация, афиши, ава�
 	await expect(
 		reviews.getByRole("heading", { name: "Отзывы участников" }),
 	).toBeVisible();
-	await expect(reviews.locator(".review-card")).toHaveCount(3);
+	await expect(reviews.locator(".review-card")).toHaveCount(8);
 	const reviewLayout = await reviews.evaluate((section) => {
 		const cards = Array.from(section.querySelectorAll(".review-card"));
 		return {
@@ -141,7 +141,12 @@ test("публичный лендинг: навигация, афиши, ава�
 	});
 	for (const link of await page.locator(".merch-card a").all())
 		await expect(link).toHaveAttribute("href", "tel:+79139078777");
-	await expect(page.locator(".camp-poster img")).toBeAttached();
+	const expectedPoster =
+		testInfo.project.name === "desktop"
+			? "poster_desktop.jpeg"
+			: "poster2.jpeg";
+	const preview = page.locator(".camp-poster img");
+	await expect(preview).toBeAttached();
 	const posterWidth = await page
 		.locator(".camp-poster")
 		.evaluate((element) => element.getBoundingClientRect().width);
@@ -172,6 +177,28 @@ test("публичный лендинг: навигация, афиши, ава�
 				),
 		)
 		.toBe(true);
+	const selectedPoster = await preview.evaluate(
+		(image: HTMLImageElement) => image.currentSrc,
+	);
+	expect(selectedPoster).toBe(
+		new URL(`images/${expectedPoster}`, page.url()).href,
+	);
+	await expect(page.locator(".camp-poster")).toHaveAttribute(
+		"href",
+		`/aksenovdance/images/${expectedPoster}`,
+	);
+	const contacts = page.locator("#contacts");
+	for (const [name, role, number, href] of [
+		["Александр", "Организатор", "+7 (913) 907-87-77", "tel:+79139078777"],
+		["Денис", "Администратор", "+7 (913) 062-71-88", "tel:+79130627188"],
+		["Наталья", "Бухгалтер", "+7 (923) 507-61-50", "tel:+79235076150"],
+	]) {
+		const link = contacts.getByRole("link", { name: number, exact: true });
+		const row = link.locator("../..");
+		await expect(row.getByText(name, { exact: true })).toBeVisible();
+		await expect(row.getByText(role, { exact: true })).toBeVisible();
+		await expect(link).toHaveAttribute("href", href);
+	}
 	for (const selector of [".camp-poster img", ".music-poster img"]) {
 		const geometry = await page.locator(selector).evaluate((image) => {
 			const img = image as HTMLImageElement;
@@ -195,15 +222,56 @@ test("публичный лендинг: навигация, афиши, ава�
 	expect(errors).toEqual([]);
 });
 
-// Риск: карточка теряет цены/места при переключении направления или предлагает запись при нулевом остатке.
-test("цены и места в карточке каждой категории, лист ожидания при нулевом остатке", async ({
+// Риск: документы нельзя открыть со страницы либо таблицы и раскрываемые тарифы не помещаются на узком экране.
+test("таблицы цен, дополнительные тарифы и открытие PDF", async ({ page }) => {
+	await page
+		.context()
+		.route("https://drive.google.com/file/d/**", (route) =>
+			route.fulfill({ contentType: "text/plain", body: "Google Drive PDF" }),
+		);
+	await page.goto("./#about");
+	const about = page.locator("#about");
+	const tables = about.getByRole("table");
+	await expect(tables).toHaveCount(2);
+	for (const table of await tables.all()) {
+		await expect(table).toBeVisible();
+		expect(
+			await table.evaluate((element) => {
+				const bounds = element.getBoundingClientRect();
+				return bounds.left >= 0 && bounds.right <= innerWidth;
+			}),
+		).toBe(true);
+	}
+	const extras = about.locator(".extra-prices");
+	await expect(extras.getByText("Обед")).toBeHidden();
+	await extras.locator("summary").click();
+	await expect(extras.getByText("Обед")).toBeVisible();
+	for (const [label, id] of [
+		["Общая информация (PDF)", "1eY4EWCCBKnB3qQ8oXaZzMkS69w76Knyv"],
+		["Прайс-лист (PDF)", "1uEBVSbu_QztfyUVTkr82Dk2wt6ud5yZf"],
+	]) {
+		const [popup] = await Promise.all([
+			page.waitForEvent("popup"),
+			about.getByRole("link", { name: label, exact: true }).click(),
+		]);
+		await expect(popup).toHaveURL(
+			`https://drive.google.com/file/d/${id}/view?usp=drive_link`,
+		);
+		await popup.close();
+	}
+});
+
+// Риск: переключатель скрывает категории, а карточка теряет цену или контакт при переходе между ними.
+test("цены и запись по телефону в каждой категории тренеров", async ({
 	page,
 }, testInfo) => {
-	await page.goto("./");
+	await page.goto("./#trainers");
 	for (const [category, trainer] of [
-		["Стандарт", "Наталья Смирнова"],
+		["Стандарт", "Наталия Смирнова"],
 		["Латина", "Андрей Зайцев"],
-		["Сибирские педагоги", "Денис Козлов"],
+		["10 танцев", "Олег Чжен"],
+		["Сибирские", "Ирина Дробышева"],
+		["Молодые", "Матвей Осетров"],
 	]) {
 		await page
 			.locator(".roster-tabs")
@@ -212,18 +280,14 @@ test("цены и места в карточке каждой категории
 		const card = page.locator(".trainer-card").filter({
 			has: page.getByRole("heading", { name: trainer, exact: true }),
 		});
-		await expect(card.getByText("Групповое", { exact: true })).toBeVisible();
 		await expect(
-			card.getByText("Индивидуальное", { exact: true }),
+			card.getByText("Индивидуальный урок · 45 мин", { exact: true }),
 		).toBeVisible();
-		await expect(card.locator(".availability-status")).toContainText(
-			"Свободных мест:",
-		);
 		const link = card.getByRole("link", {
 			name: `Записаться: ${trainer}`,
 			exact: true,
 		});
-		await expect(link).toHaveAttribute("href", "tel:+79139078777");
+		await expect(link).toHaveAttribute("href", "tel:+79130627188");
 		await expect
 			.poll(() =>
 				link.evaluate((element) => element.getBoundingClientRect().height),
@@ -235,28 +299,6 @@ test("цены и места в карточке каждой категории
 			)
 			.toBe(true);
 	}
-	await page
-		.locator(".roster-tabs")
-		.getByText("Стандарт", { exact: true })
-		.click();
-	const soldOut = page.locator(".trainer-card").filter({
-		has: page.getByRole("heading", {
-			name: "Екатерина Стрелкова",
-			exact: true,
-		}),
-	});
-	await expect(soldOut.locator(".availability-status")).toHaveText(
-		"Лист ожидания",
-	);
-	await expect(
-		soldOut.getByRole("link", {
-			name: "Лист ожидания: Екатерина Стрелкова",
-			exact: true,
-		}),
-	).toHaveAttribute("href", "tel:+79139078777");
-	await expect(soldOut.getByRole("link", { name: /^Записаться/ })).toHaveCount(
-		0,
-	);
 	await page.locator("#trainers").screenshot({
 		path: `/tmp/aksenovdance-${testInfo.project.name}-trainers.png`,
 	});
@@ -337,18 +379,20 @@ test("фотогалерея и отдельные постеры: открыт�
 		await gallery.getByRole("button", { name: "Закрыть", exact: true }).click();
 		await expect(gallery).toHaveCount(0);
 	}
-	for (const [selector, file] of [
+	for (const [selector, label] of [
 		[".camp-poster", "poster"],
 		[".music-poster", "live-music"],
 	]) {
 		const trigger = page.locator(selector);
+		const preview = trigger.locator("img");
+		await preview.evaluate((image: HTMLImageElement) => image.decode());
+		const selectedSource = await preview.evaluate(
+			(image: HTMLImageElement) => new URL(image.currentSrc).pathname,
+		);
 		await trigger.click();
 		const poster = page.getByRole("dialog", { name: "Просмотр постера" });
 		await expect(poster).toBeVisible();
-		await expect(currentImage()).toHaveAttribute(
-			"src",
-			new RegExp(`${file}\\.webp$`),
-		);
+		await expect(currentImage()).toHaveAttribute("src", selectedSource);
 		await expect(poster.locator(".yarl__thumbnails_container")).toHaveCount(0);
 		await expect(
 			poster.getByRole("button", { name: /Следующее|Предыдущее/ }),
@@ -374,7 +418,7 @@ test("фотогалерея и отдельные постеры: открыт�
 			page.viewportSize()?.height ?? 0,
 		);
 		await page.screenshot({
-			path: `/tmp/aksenovdance-${testInfo.project.name}-${file}-viewer.png`,
+			path: `/tmp/aksenovdance-${testInfo.project.name}-${label}-viewer.png`,
 		});
 		const zoom = poster.getByRole("button", { name: "Увеличить", exact: true });
 		await expect(zoom).toBeEnabled();

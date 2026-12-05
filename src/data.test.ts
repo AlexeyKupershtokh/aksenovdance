@@ -2,11 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import {
 	categories,
+	groupPackages,
+	groupPricePeriods,
 	merch,
-	priceStages,
+	participantReviews,
 	services,
 	storyPhotos,
-	trainers,
+	trainerGroups,
 } from "./data";
 
 describe("данные лендинга", () => {
@@ -18,39 +20,56 @@ describe("данные лендинга", () => {
 				existsSync(new URL(`../public/images/${photo.image}`, import.meta.url)),
 			).toBe(true);
 	});
-	test("риск потери состава афиши: 23 уникальные записи, три категории и портрет каждого", () => {
-		expect(trainers).toHaveLength(23);
-		expect(new Set(trainers.map((trainer) => trainer.name)).size).toBe(23);
+	test("риск пропуска или дублирования педагога: 33 уникальные карточки, категории и существующие портреты", () => {
+		const trainers = categories.flatMap((category) => trainerGroups[category]);
+		expect(trainers).toHaveLength(33);
+		expect(new Set(trainers.map((trainer) => trainer.name)).size).toBe(33);
 		expect(
-			categories.map(
-				(category) =>
-					trainers.filter((trainer) => trainer.category === category).length,
-			),
-		).toEqual([8, 8, 7]);
+			categories.map((category) => trainerGroups[category].length),
+		).toEqual([9, 9, 1, 10, 4]);
 		for (const trainer of trainers) {
-			expect(
-				existsSync(
-					new URL(`../public/images/${trainer.image}`, import.meta.url),
-				),
-			).toBe(true);
-			expect(Number.isInteger(trainer.slots) && trainer.slots >= 0).toBe(true);
-			expect(trainer.groupPrice).toBeGreaterThan(0);
-			expect(trainer.individualPrice).toBeGreaterThan(trainer.groupPrice);
+			if (trainer.image)
+				expect(
+					existsSync(
+						new URL(`../public/images/${trainer.image}`, import.meta.url),
+					),
+				).toBe(true);
 		}
 	});
-	test("риск неверного удвоения цен и неполных карточек сервисов и мерча", () => {
-		expect(priceStages.map((stage) => stage.price)).toEqual([
-			19000, 22000, 25000,
+
+	test("риск перестановки цен в таблицах и потери отдельных тарифов хореографии", () => {
+		const december = groupPricePeriods.indexOf("До 31.12.2026");
+		expect(groupPackages.map((program) => program.prices[december])).toEqual([
+			[13900, 10900, 5900],
+			[11900, 8900, 5000],
 		]);
-		expect(new Set(services.map((service) => service.slug)).size).toBe(5);
 		expect(
-			[...new Set(trainers.map((trainer) => trainer.groupPrice))].sort(),
-		).toEqual([1800, 2400]);
-		expect([
-			trainers[0].individualPrice,
-			trainers[2].individualPrice,
-			trainers[16].individualPrice,
-		]).toEqual([11000, 13000, 7000]);
+			trainerGroups.Латина.find(({ name }) => name === "Андрей Боровский")
+				?.price,
+		).toBe(8500);
+		expect(
+			trainerGroups.Латина.find(({ name }) => name === "Илья Боровский")?.price,
+		).toBe(6800);
+		expect(
+			trainerGroups.Сибирские.find(({ name }) => name === "Ирина Дробышева")
+				?.price,
+		).toEqual([2200, 2600, 4000]);
+	});
+
+	test("риск неверной подписи или фамилии в подписях отзывов", () => {
+		expect(participantReviews.map(({ author }) => author)).toEqual([
+			"Наталья",
+			"Елена",
+			"Олеся",
+			"Юлия",
+			"Александр",
+			"Лора",
+			"Лора",
+			"Лора",
+		]);
+	});
+	test("риск неполных карточек сервисов и мерча", () => {
+		expect(new Set(services.map((service) => service.slug)).size).toBe(5);
 		for (const service of services)
 			expect(
 				existsSync(

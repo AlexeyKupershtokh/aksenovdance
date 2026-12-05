@@ -1,4 +1,5 @@
 import { SegmentedControl } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import {
 	IconArrowDown,
 	IconArrowRight,
@@ -7,26 +8,32 @@ import {
 	IconMapPin,
 	IconPhone,
 	IconSnowflake,
+	IconUser,
 } from "@tabler/icons-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { CampPricing } from "./components/camp-pricing";
 import { AppButton } from "./components/ui/app-button";
 import { AppHeading, AppText } from "./components/ui/typography";
 import {
 	type Category,
+	campContacts,
+	campDocuments,
 	categories,
 	imageUrl,
 	merch,
 	participantReviews,
-	phone,
-	priceStages,
 	rubles,
 	sections,
 	services,
 	storyPhotos,
-	trainers,
+	trainerGroups,
 } from "./data";
 
 const MediaLightbox = lazy(() => import("./components/media-lightbox"));
+
+const desktopPosterMedia = "(min-width: 768px)";
+const desktopPoster = "poster_desktop.jpeg";
+const mobilePoster = "poster2.jpeg";
 
 function SectionTitle({
 	title,
@@ -48,12 +55,15 @@ function SectionTitle({
 }
 
 export function App() {
+	const campPoster = useMediaQuery(desktopPosterMedia)
+		? desktopPoster
+		: mobilePoster;
 	const [rosterCategory, setRosterCategory] = useState<Category>("Стандарт");
 	const [activeSection, setActiveSection] = useState("about");
 	const navRef = useRef<HTMLElement>(null);
 	const [gallery, setGallery] = useState<{
 		index: number;
-		poster?: "poster.webp" | "live-music.webp";
+		poster?: typeof campPoster | "live-music.webp";
 	} | null>(null);
 
 	useEffect(() => {
@@ -114,7 +124,7 @@ export function App() {
 					</div>
 					<AppButton
 						component="a"
-						href={phone}
+						href={campContacts.organizer.href}
 						intent="secondary"
 						size="compact"
 						leftSection={<IconPhone size={16} />}
@@ -224,61 +234,70 @@ export function App() {
 								</div>
 							</div>
 						</div>
-						<div className="pricing-heading">
-							<AppHeading level={3} kind="card">
-								Пакет групповых занятий
-							</AppHeading>
-						</div>
-						<div className="price-stages">
-							{priceStages.map((stage, index) => (
-								<article
-									className={`price-stage ${index === 0 ? "price-stage-first" : ""}`}
-									key={stage.label}
+						<div className="camp-document-links">
+							{campDocuments.map(({ label, url }) => (
+								<AppButton
+									key={url}
+									component="a"
+									href={url}
+									target="_blank"
+									rel="noopener noreferrer"
+									intent="secondary"
+									rightSection={
+										<IconArrowUpRight size={16} aria-hidden="true" />
+									}
 								>
-									<AppText kind="label">{stage.label}</AppText>
-									<AppText kind="compact" tone="muted">
-										{stage.date}
-									</AppText>
-									<div className="stage-price">
-										{rubles(stage.price)}
-										<span> / участник</span>
-									</div>
-								</article>
+									{label} (PDF)
+								</AppButton>
 							))}
 						</div>
-						<AppText kind="compact" tone="muted" className="price-footnote">
-							Индивидуальные занятия оплачиваются отдельно.
-						</AppText>
+						<CampPricing />
 					</div>
-					<a
-						className="camp-poster"
-						href={imageUrl("poster.webp")}
-						onClick={(event) => {
-							if (
-								event.metaKey ||
-								event.ctrlKey ||
-								event.shiftKey ||
-								event.altKey
-							)
-								return;
-							event.preventDefault();
-							setGallery({ index: 0, poster: "poster.webp" });
-						}}
-						aria-label="Открыть афишу сборов"
-					>
-						<img
-							src={imageUrl("poster.webp")}
-							alt="Афиша сборов «кАллигрАфия телА» со всеми тренерами"
-							width="1080"
-							height="1920"
-							loading="lazy"
-						/>
-					</a>
+					<figure className="camp-poster-block">
+						<a
+							className="camp-poster"
+							href={imageUrl(campPoster)}
+							onClick={(event) => {
+								if (
+									event.metaKey ||
+									event.ctrlKey ||
+									event.shiftKey ||
+									event.altKey
+								)
+									return;
+								event.preventDefault();
+								setGallery({ index: 0, poster: campPoster });
+							}}
+							aria-label="Открыть афишу сборов"
+						>
+							<picture>
+								<source
+									media={desktopPosterMedia}
+									srcSet={imageUrl(desktopPoster)}
+									width={1600}
+									height={900}
+								/>
+								<img
+									src={imageUrl(mobilePoster)}
+									alt="Афиша сборов «кАллигрАфия телА»"
+									width={900}
+									height={1600}
+									loading="lazy"
+								/>
+							</picture>
+						</a>
+						<AppText component="figcaption" kind="compact" tone="muted">
+							Актуальный состав — в разделе <a href="#trainers">«Тренеры»</a>.
+						</AppText>
+					</figure>
 				</section>
 
 				<section id="trainers" className="section section-tinted">
 					<div className="wrap">
-						<SectionTitle title="Ваши проводники в танце" />
+						<SectionTitle
+							title="Ваши проводники в танце"
+							description="Для танцоров без участия в сборах или с групповым пакетом на один день доплата за урок составляет 800 ₽ у сибирских и 1 200 ₽ у приглашённых специалистов. При записи эти заявки идут во вторую очередь."
+						/>
 						<SegmentedControl
 							className="category-tabs roster-tabs"
 							aria-label="Направление тренеров"
@@ -287,59 +306,59 @@ export function App() {
 							data={categories.map((value) => ({ value, label: value }))}
 						/>
 						<div className="trainer-grid" aria-live="polite">
-							{trainers
-								.filter((trainer) => trainer.category === rosterCategory)
-								.map((trainer) => (
-									<article key={trainer.id} className="trainer-card">
+							{trainerGroups[rosterCategory].map((trainer) => (
+								<article key={trainer.name} className="trainer-card">
+									{trainer.image ? (
 										<img
+											className="trainer-avatar"
 											src={imageUrl(trainer.image)}
-											alt={trainer.name}
+											alt=""
 											width="82"
 											height="82"
 											loading="lazy"
 										/>
-										<AppHeading level={3} kind="card">
-											{trainer.name}
-										</AppHeading>
-										<span
-											className={`availability-status ${trainer.slots === 0 ? "sold-out" : trainer.slots < 3 ? "few-slots" : ""}`}
-										>
-											<span className="status-dot" />
-											{trainer.slots === 0
-												? "Лист ожидания"
-												: `Свободных мест: ${trainer.slots}`}
-										</span>
-										<dl className="trainer-prices">
-											<div>
-												<AppText component="dt" kind="compact" tone="muted">
-													Групповое
-												</AppText>
-												<AppText component="dd" kind="label">
-													{rubles(trainer.groupPrice)}
-													<span className="price-unit"> / чел.</span>
-												</AppText>
-											</div>
-											<div>
-												<AppText component="dt" kind="compact" tone="muted">
-													Индивидуальное
-												</AppText>
-												<AppText component="dd" kind="label">
-													{rubles(trainer.individualPrice)}
-													<span className="price-unit"> / занятие</span>
-												</AppText>
-											</div>
-										</dl>
-										<AppButton
-											component="a"
-											href={phone}
-											intent="quiet"
-											fullWidth
-											aria-label={`${trainer.slots ? "Записаться" : "Лист ожидания"}: ${trainer.name}`}
-										>
-											{trainer.slots ? "Записаться" : "Лист ожидания"}
-										</AppButton>
-									</article>
-								))}
+									) : (
+										<IconUser
+											className="trainer-avatar"
+											size={82}
+											aria-hidden="true"
+										/>
+									)}
+									<AppHeading level={3} kind="card">
+										{trainer.name}
+									</AppHeading>
+									{trainer.details && (
+										<AppText kind="compact" tone="muted">
+											{trainer.details}
+										</AppText>
+									)}
+									<dl className="trainer-prices">
+										<AppText component="dt" kind="compact" tone="muted">
+											Индивидуальный урок · 45 мин
+										</AppText>
+										<AppText component="dd" kind="label">
+											{typeof trainer.price === "number" ? (
+												rubles(trainer.price)
+											) : (
+												<>
+													<span>{rubles(trainer.price[0])} — соло</span>
+													<span>{rubles(trainer.price[1])} — пара</span>
+													<span>{rubles(trainer.price[2])} — мини-группа</span>
+												</>
+											)}
+										</AppText>
+									</dl>
+									<AppButton
+										component="a"
+										href={campContacts.administrator.href}
+										intent="quiet"
+										fullWidth
+										aria-label={`Записаться: ${trainer.name}`}
+									>
+										Записаться
+									</AppButton>
+								</article>
+							))}
 						</div>
 					</div>
 				</section>
@@ -459,21 +478,27 @@ export function App() {
 					<div className="contact-panel">
 						<div>
 							<AppHeading level={2}>Запись на сборы</AppHeading>
-							<AppText tone="muted">Александр — организатор сборов.</AppText>
-							<AppButton
-								component="a"
-								href={phone}
-								intent="accent"
-								size="large"
-								leftSection={<IconPhone size={18} />}
-							>
-								Позвонить Александру
-							</AppButton>
+							<dl className="camp-contacts">
+								{Object.values(campContacts).map((contact) => (
+									<div key={contact.href}>
+										<dt>
+											<AppText component="span" kind="label">
+												{contact.name}
+											</AppText>
+											<AppText kind="compact" tone="muted">
+												{contact.role}
+											</AppText>
+										</dt>
+										<dd>
+											<a className="text-link" href={contact.href}>
+												{contact.number}
+											</a>
+										</dd>
+									</div>
+								))}
+							</dl>
 						</div>
 						<div className="contact-information">
-							<a className="phone-link" href={phone}>
-								+7 (913) 907-8-777
-							</a>
 							<AppText kind="compact" tone="muted">
 								<IconCalendar size={16} />
 								5–7 января 2027
@@ -515,9 +540,6 @@ export function App() {
 								</blockquote>
 								<figcaption>
 									<AppText kind="label">{review.author}</AppText>
-									<AppText kind="compact" tone="muted">
-										{review.role}
-									</AppText>
 								</figcaption>
 							</figure>
 						))}
@@ -545,7 +567,7 @@ export function App() {
 									</AppText>
 									<AppButton
 										component="a"
-										href={phone}
+										href={campContacts.organizer.href}
 										intent="secondary"
 										fullWidth
 										aria-label={`Заказать: ${product.name}`}
@@ -587,9 +609,9 @@ export function App() {
 										{
 											src: imageUrl(gallery.poster),
 											alt:
-												gallery.poster === "poster.webp"
-													? "Афиша сборов «кАллигрАфия телА»"
-													: "Постер вечера живого звука",
+												gallery.poster === "live-music.webp"
+													? "Постер вечера живого звука"
+													: "Афиша сборов «кАллигрАфия телА»",
 										},
 									]
 								: storyPhotos.map((photo) => ({

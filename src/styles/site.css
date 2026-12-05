@@ -233,47 +233,72 @@ img {
 .about-facts :where(p + p) {
 	margin-top: 4px;
 }
-.pricing-heading {
+.camp-document-links {
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 15px;
-	margin-block: 40px 20px;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 20px;
 }
-.price-stages {
+.camp-pricing {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	border: 1px solid var(--line);
-	border-radius: 8px;
-	overflow: hidden;
+	gap: 16px;
+	margin-top: 28px;
+}
+.group-price-table {
+	width: 100%;
+	border-collapse: collapse;
 	background: #fff;
+	font-size: var(--gd-type-text-compact-size);
+	line-height: var(--gd-type-text-compact-line-height);
 }
-.price-stage {
-	padding: 24px;
-	border-right: 1px solid var(--line);
+.group-price-table caption {
+	text-align: left;
+	padding-bottom: 8px;
 }
-.price-stage:last-child {
-	border-right: 0;
+.group-price-table th,
+.group-price-table td {
+	padding: 8px 6px;
+	border-bottom: 1px solid var(--line);
 }
-.price-stage-first {
+.group-price-table th {
+	font-weight: var(--gd-font-weight-medium);
+}
+.group-price-table thead {
 	background: #eaf1ec;
 }
-.stage-price {
-	font-family: "Roboto Serif", serif;
-	font-size: 30px;
-	font-weight: 600;
-	margin-block: 24px 8px;
+.group-price-table th:first-child {
+	text-align: left;
+}
+.group-price-table th:not(:first-child),
+.group-price-table td {
+	text-align: right;
 	white-space: nowrap;
 }
-.stage-price span {
-	font-family: Roboto, sans-serif;
-	font-size: 12px;
-	font-weight: 400;
-	color: #596467;
+.extra-prices {
+	border-block: 1px solid var(--line);
 }
-.price-footnote {
-	margin-top: 16px;
-	max-width: 900px;
+.extra-prices summary {
+	min-height: 44px;
+	align-content: center;
+	cursor: pointer;
+	color: var(--green);
+}
+.extra-prices > div {
+	margin-block: 12px 20px;
+}
+.extra-prices dl {
+	margin: 8px 0 0;
+}
+.extra-prices dl > div {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 6px 0;
+	border-bottom: 1px solid var(--line);
+}
+.extra-prices dd {
+	margin: 0;
+	white-space: nowrap;
 }
 .section-tinted {
 	background: var(--cream);
@@ -315,10 +340,14 @@ img {
 	text-align: center;
 	box-shadow: 0 3px 10px #23342b04;
 }
-.trainer-card img {
+.trainer-avatar {
 	border-radius: 50%;
 	margin-bottom: 14px;
 	background: #e9e8e0;
+}
+svg.trainer-avatar {
+	padding: 22px;
+	color: var(--green);
 }
 .trainer-card h3 {
 	margin-top: 7px;
@@ -327,32 +356,6 @@ img {
 }
 .trainer-card > .mantine-Button-root {
 	margin-top: 12px;
-}
-.availability-status {
-	font-size: 13px;
-	display: inline-flex;
-	gap: 7px;
-	align-items: center;
-	flex: 0 0 auto;
-	color: var(--green);
-}
-.status-dot {
-	width: 6px;
-	height: 6px;
-	background: currentColor;
-	border-radius: 50%;
-}
-.few-slots {
-	color: #9a5728;
-}
-.sold-out {
-	color: #667174;
-}
-.price-unit {
-	font-family: Roboto, sans-serif;
-	font-size: 12px;
-	color: #596467;
-	font-weight: 400;
 }
 .experience-section {
 	background: #f1eee7;
@@ -441,19 +444,28 @@ img {
 .contact-panel h2 {
 	margin-block: 16px;
 }
-.contact-panel .mantine-Button-root {
-	margin-top: 24px;
+.camp-contacts {
+	margin: 0;
+}
+.camp-contacts > div {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	column-gap: 12px;
+	padding-block: 4px;
+}
+.camp-contacts > div + div {
+	border-top: 1px solid #c8d4c7;
+}
+.camp-contacts dd {
+	margin: 0;
+	white-space: nowrap;
 }
 .contact-information {
 	border-left: 1px solid #c8d4c7;
 	padding-left: 50px;
 	align-self: center;
-}
-.phone-link {
-	display: inline-block;
-	font-size: 23px;
-	font-weight: 500;
-	margin-block: 8px 20px;
 }
 .contact-information > p:not(:first-child) {
 	margin-top: 10px;
@@ -588,26 +600,6 @@ img {
 		padding-top: 0;
 		gap: 20px;
 	}
-	.pricing-heading {
-		margin-block: 32px 16px;
-		align-items: start;
-		flex-direction: column;
-		gap: 10px;
-	}
-	.price-stages {
-		grid-template-columns: 1fr;
-	}
-	.price-stage {
-		border-right: 0;
-		border-bottom: 1px solid var(--line);
-		padding: 20px;
-	}
-	.price-stage:last-child {
-		border-bottom: 0;
-	}
-	.stage-price {
-		margin-top: 16px;
-	}
 	.category-tabs {
 		display: flex;
 		margin-block: 24px;
@@ -628,7 +620,7 @@ img {
 	.trainer-card {
 		padding: 19px 8px 6px;
 	}
-	.trainer-card img {
+	.trainer-avatar {
 		width: 72px;
 		height: 72px;
 	}
@@ -690,16 +682,10 @@ img {
 		padding: 27px 22px;
 		gap: 30px;
 	}
-	.contact-panel .mantine-Button-root {
-		width: 100%;
-	}
 	.contact-information {
 		padding: 24px 0 0;
 		border-left: 0;
 		border-top: 1px solid #c8d4c7;
-	}
-	.phone-link {
-		font-size: 22px;
 	}
 	.site-footer {
 		display: grid;
@@ -729,12 +715,22 @@ img {
 
 .about-layout {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 460px;
-	align-items: center;
+	grid-template-columns: minmax(0, 1fr) 560px;
+	align-items: start;
 	gap: 56px;
 }
 .about-facts {
 	padding-top: 28px;
+}
+.camp-poster-block {
+	margin: 0;
+}
+.camp-poster-block figcaption {
+	margin-top: 10px;
+}
+.camp-poster-block figcaption a {
+	text-decoration: underline;
+	text-underline-offset: 3px;
 }
 .camp-poster {
 	display: block;
@@ -747,40 +743,23 @@ img {
 	height: auto;
 	object-fit: contain;
 }
-.price-stage {
-	padding: 20px 16px;
-}
-.price-stage > p + p {
-	margin-top: 8px;
-}
-.stage-price {
-	font-size: 26px;
-}
-.stage-price span {
-	display: block;
-	margin-top: 7px;
-}
 .trainer-card {
 	padding-bottom: 12px;
 }
 .trainer-card h3 {
 	min-height: 48px;
 }
-.trainer-card .availability-status {
-	margin-top: 14px;
-	justify-content: center;
-	font-size: 12px;
-}
 .trainer-prices {
 	width: 100%;
-	margin: 18px 0 12px;
-	padding-top: 16px;
+	margin: 16px 0 0;
+	padding-top: 12px;
 	border-top: 1px solid #e9e8e2;
-	display: grid;
-	gap: 14px;
 }
 .trainer-prices dd {
 	margin: 4px 0 0;
+}
+.trainer-prices dd span {
+	display: block;
 }
 .live-event {
 	display: grid;
@@ -842,9 +821,6 @@ img {
 	margin: 0;
 	flex: 1;
 }
-.review-card figcaption p + p {
-	margin-top: 4px;
-}
 .merch-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -875,22 +851,6 @@ img {
 		grid-template-columns: minmax(0, 1fr) 340px;
 		gap: 32px;
 	}
-	.price-stages {
-		grid-template-columns: 1fr;
-	}
-	.price-stage {
-		border-right: 0;
-		border-bottom: 1px solid var(--line);
-	}
-	.price-stage:last-child {
-		border-bottom: 0;
-	}
-	.stage-price {
-		margin-block: 12px 0;
-	}
-	.stage-price span {
-		display: inline;
-	}
 }
 @media (max-width: 767px) {
 	.about-layout {
@@ -900,7 +860,7 @@ img {
 	.about-facts {
 		padding-top: 24px;
 	}
-	.camp-poster {
+	.camp-poster-block {
 		width: min(100%, 400px);
 		justify-self: center;
 	}
@@ -915,15 +875,8 @@ img {
 	.trainer-card h3 {
 		min-height: 70px;
 	}
-	.trainer-card .availability-status {
-		margin-left: 0;
-		font-size: 12px;
-	}
 	.trainer-prices {
 		margin-top: 16px;
-	}
-	.trainer-prices .price-unit {
-		display: block;
 	}
 	.live-event {
 		grid-template-columns: 1fr;
