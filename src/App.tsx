@@ -64,7 +64,7 @@ export function App() {
 	const navRef = useRef<HTMLElement>(null);
 	const [gallery, setGallery] = useState<{
 		index: number;
-		poster?: typeof campPoster | "live-music.webp";
+		poster?: typeof campPoster;
 	} | null>(null);
 
 	useEffect(() => {
@@ -366,45 +366,7 @@ export function App() {
 
 				<section id="experience" className="section experience-section">
 					<div className="wrap">
-						<SectionTitle title="Музыка, фото и магазины" />
-						<div className="live-event">
-							<a
-								className="music-poster"
-								href={imageUrl("live-music.webp")}
-								onClick={(event) => {
-									if (
-										event.metaKey ||
-										event.ctrlKey ||
-										event.shiftKey ||
-										event.altKey
-									)
-										return;
-									event.preventDefault();
-									setGallery({ index: 0, poster: "live-music.webp" });
-								}}
-								aria-label="Открыть постер вечера живого звука"
-							>
-								<img
-									src={imageUrl("live-music.webp")}
-									alt="Постер «кАллигрАфия телА»: вечер живого звука 7 января"
-									width="1080"
-									height="1080"
-									loading="lazy"
-								/>
-							</a>
-							<div>
-								<AppText kind="overline" tone="accent">
-									7 января
-								</AppText>
-								<AppHeading level={3} kind="subsection">
-									Вечер живого звука
-								</AppHeading>
-								<AppText tone="muted">
-									Танцевальный вечер с живым вокалом
-									<br />в МЦ «Содружество».
-								</AppText>
-							</div>
-						</div>
+						<SectionTitle title="Фото и магазины" />
 						<div className="service-grid">
 							{services.map((service) => (
 								<a
@@ -596,10 +558,7 @@ export function App() {
 								? [
 										{
 											src: imageUrl(gallery.poster),
-											alt:
-												gallery.poster === "live-music.webp"
-													? "Постер вечера живого звука"
-													: "Афиша сборов «кАллигрАфия телА»",
+											alt: "Афиша сборов «кАллигрАфия телА»",
 										},
 									]
 								: storyPhotos.map((photo) => ({

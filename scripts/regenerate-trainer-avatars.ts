@@ -12,13 +12,13 @@ const crops = [
 	["trainer-0-5.webp", 722, 817, 100],
 	["trainer-0-6.webp", 844, 817, 100],
 	["trainer-0-7.webp", 966, 818, 100],
-	["trainer-anastasia-ptashinskaya.webp", 455, 815, 46],
-	["trainer-egor-romanyuk.webp", 495, 810, 48],
+	["trainer-ptashinskaya-romanyuk.webp", 478, 817, 100],
 	["trainer-daria-zhukova.webp", 580, 809, 44],
 	["trainer-ilya-kornev.webp", 615, 803, 46],
 	["trainer-1-0.webp", 109, 1068, 100],
 	["trainer-1-1.webp", 232, 1069, 100],
 	["trainer-1-2.webp", 356, 1067, 100],
+	["trainer-borovskie.webp", 478, 1068, 100],
 	["trainer-1-4.webp", 600, 1068, 100],
 	["trainer-1-5.webp", 722, 1069, 100],
 	["trainer-1-6.webp", 844, 1068, 100],
@@ -41,10 +41,13 @@ const runMagick = (...args: string[]) => {
 	return result.stdout.toString();
 };
 
-const avatars = Object.values(trainerGroups)
-	.flat()
-	.flatMap(({ image }) => (image ? [image] : []))
-	.sort();
+const avatars = [
+	...new Set(
+		Object.values(trainerGroups)
+			.flat()
+			.flatMap(({ image }) => (image ? [image] : [])),
+	),
+].sort();
 assert.deepEqual(crops.map(([file]) => file).sort(), avatars);
 assert.equal(runMagick("identify", "-format", "%wx%h", source), "1080x1920");
 

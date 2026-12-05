@@ -197,7 +197,7 @@ test("публичный лендинг: навигация, афиши, ава�
 		expect(posterWidth).toBeGreaterThanOrEqual(
 			(page.viewportSize()?.width ?? 360) - 48,
 		);
-	await expect(page.locator(".music-poster img")).toBeAttached();
+	await expect(page.getByText("Вечер живого звука")).toHaveCount(0);
 	await page.evaluate(async () => {
 		for (const image of document.images) {
 			image.loading = "eager";
@@ -240,16 +240,14 @@ test("публичный лендинг: навигация, афиши, ава�
 		await expect(row.getByText(role, { exact: true })).toBeVisible();
 		await expect(link).toHaveAttribute("href", href);
 	}
-	for (const selector of [".camp-poster img", ".music-poster img"]) {
-		const geometry = await page.locator(selector).evaluate((image) => {
-			const img = image as HTMLImageElement;
-			return {
-				rendered: img.clientWidth / img.clientHeight,
-				natural: img.naturalWidth / img.naturalHeight,
-			};
-		});
-		expect(Math.abs(geometry.rendered - geometry.natural)).toBeLessThan(0.01);
-	}
+	const geometry = await preview.evaluate((image) => {
+		const img = image as HTMLImageElement;
+		return {
+			rendered: img.clientWidth / img.clientHeight,
+			natural: img.naturalWidth / img.naturalHeight,
+		};
+	});
+	expect(Math.abs(geometry.rendered - geometry.natural)).toBeLessThan(0.01);
 	const fonts = await page.locator("h1").evaluate((element) => ({
 		family: getComputedStyle(element).fontFamily,
 		weight: getComputedStyle(element).fontWeight,
@@ -420,56 +418,51 @@ test("фотогалерея и отдельные постеры: открыт�
 		await gallery.getByRole("button", { name: "Закрыть", exact: true }).click();
 		await expect(gallery).toHaveCount(0);
 	}
-	for (const [selector, label] of [
-		[".camp-poster", "poster"],
-		[".music-poster", "live-music"],
-	]) {
-		const trigger = page.locator(selector);
-		const preview = trigger.locator("img");
-		await preview.evaluate((image: HTMLImageElement) => image.decode());
-		const selectedSource = await preview.evaluate(
-			(image: HTMLImageElement) => new URL(image.currentSrc).pathname,
-		);
-		await trigger.click();
-		const poster = page.getByRole("dialog", { name: "Просмотр постера" });
-		await expect(poster).toBeVisible();
-		await expect(currentImage()).toHaveAttribute("src", selectedSource);
-		await expect(poster.locator(".yarl__thumbnails_container")).toHaveCount(0);
-		await expect(
-			poster.getByRole("button", { name: /Следующее|Предыдущее/ }),
-		).toHaveCount(0);
-		await expect(currentImage()).toBeVisible();
-		await expect
-			.poll(() =>
-				currentImage().evaluate((image) => {
-					const img = image as HTMLImageElement;
-					return img.complete && img.naturalWidth > 0;
-				}),
-			)
-			.toBe(true);
-		const box = await currentImage().boundingBox();
-		expect(box).not.toBeNull();
-		if (!box) throw new Error("Постер не виден");
-		expect(box.x).toBeGreaterThanOrEqual(0);
-		expect(box.y).toBeGreaterThanOrEqual(0);
-		expect(box.x + box.width).toBeLessThanOrEqual(
-			page.viewportSize()?.width ?? 0,
-		);
-		expect(box.y + box.height).toBeLessThanOrEqual(
-			page.viewportSize()?.height ?? 0,
-		);
-		await page.screenshot({
-			path: `/tmp/aksenovdance-${testInfo.project.name}-${label}-viewer.png`,
-		});
-		const zoom = poster.getByRole("button", { name: "Увеличить", exact: true });
-		await expect(zoom).toBeEnabled();
-		await zoom.click();
-		await expect(
-			poster.getByRole("button", { name: "Уменьшить", exact: true }),
-		).toBeEnabled();
-		await page.keyboard.press("Escape");
-		await expect(poster).toHaveCount(0);
-		await expect(trigger).toBeFocused();
-	}
+	const trigger = page.locator(".camp-poster");
+	const preview = trigger.locator("img");
+	await preview.evaluate((image: HTMLImageElement) => image.decode());
+	const selectedSource = await preview.evaluate(
+		(image: HTMLImageElement) => new URL(image.currentSrc).pathname,
+	);
+	await trigger.click();
+	const poster = page.getByRole("dialog", { name: "Просмотр постера" });
+	await expect(poster).toBeVisible();
+	await expect(currentImage()).toHaveAttribute("src", selectedSource);
+	await expect(poster.locator(".yarl__thumbnails_container")).toHaveCount(0);
+	await expect(
+		poster.getByRole("button", { name: /Следующее|Предыдущее/ }),
+	).toHaveCount(0);
+	await expect(currentImage()).toBeVisible();
+	await expect
+		.poll(() =>
+			currentImage().evaluate((image) => {
+				const img = image as HTMLImageElement;
+				return img.complete && img.naturalWidth > 0;
+			}),
+		)
+		.toBe(true);
+	const box = await currentImage().boundingBox();
+	expect(box).not.toBeNull();
+	if (!box) throw new Error("Постер не виден");
+	expect(box.x).toBeGreaterThanOrEqual(0);
+	expect(box.y).toBeGreaterThanOrEqual(0);
+	expect(box.x + box.width).toBeLessThanOrEqual(
+		page.viewportSize()?.width ?? 0,
+	);
+	expect(box.y + box.height).toBeLessThanOrEqual(
+		page.viewportSize()?.height ?? 0,
+	);
+	await page.screenshot({
+		path: `/tmp/aksenovdance-${testInfo.project.name}-poster-viewer.png`,
+	});
+	const zoom = poster.getByRole("button", { name: "Увеличить", exact: true });
+	await expect(zoom).toBeEnabled();
+	await zoom.click();
+	await expect(
+		poster.getByRole("button", { name: "Уменьшить", exact: true }),
+	).toBeEnabled();
+	await page.keyboard.press("Escape");
+	await expect(poster).toHaveCount(0);
+	await expect(trigger).toBeFocused();
 	expect(errors).toEqual([]);
 });

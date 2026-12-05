@@ -37,6 +37,29 @@ describe("данные лендинга", () => {
 		}
 	});
 
+	test("риск раздельных аватарок на карточках участников одной пары", () => {
+		for (const [category, names, file] of [
+			[
+				"Стандарт",
+				["Егор Романюк", "Анастасия Пташинская"],
+				"trainer-ptashinskaya-romanyuk.webp",
+			],
+			[
+				"Латина",
+				["Андрей Боровский", "Илья Боровский"],
+				"trainer-borovskie.webp",
+			],
+		] as const) {
+			expect(
+				names.map(
+					(name) =>
+						trainerGroups[category].find((trainer) => trainer.name === name)
+							?.image,
+				),
+			).toEqual([file, file]);
+		}
+	});
+
 	test("риск перестановки цен в таблицах и потери отдельных тарифов хореографии", () => {
 		const december = groupPricePeriods.indexOf("До 31.12.2026");
 		expect(groupPackages.map((program) => program.prices[december])).toEqual([
